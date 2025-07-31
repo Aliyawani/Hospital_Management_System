@@ -1,0 +1,264 @@
+import React, { useState, useEffect } from "react";
+import { diseases, patients } from "../services/api";
+import { Plus, X } from "lucide-react";
+
+const AddPatient = ({ user }) => {
+  const [patientData, setPatientData] = useState({
+    name: "",
+    age: "",
+    gender: "",
+    diagnoses: [],
+    room: "",
+    status: "waiting",
+  });
+
+  const [diseaseList, setDiseaseList] = useState([]);
+  const [newDiagnosis, setNewDiagnosis] = useState({ disease: "", score: "" });
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchDiseases = async () => {
+      try {
+        const data = await diseases.getAll();
+        setDiseaseList(data || []);
+      } catch (error) {
+        console.error("Error fetching diseases:", error);
+        setDiseaseList([]);
+      }
+    };
+    fetchDiseases();
+  }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setPatientData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleDiagnosisChange = (e) => {
+    const { name, value } = e.target;
+    setNewDiagnosis((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const addDiagnosis = () => {
+    const { disease, score } = newDiagnosis;
+    const scoreNum = Number(score);
+
+    if (!disease || !score || isNaN(scoreNum) || scoreNum < 1 || scoreNum > 10) {
+      setError("Please enter a valid disease and score (1–10).");
+      return;
+    }
+
+    setPatientData((prev) => ({
+      ...prev,
+      diagnoses: [...prev.diagnoses, { disease, score: scoreNum }],
+    }));
+
+    setNewDiagnosis({ disease: "", score: "" });
+    setError("");
+  };
+
+  const removeDiagnosis = (index) => {
+    setPatientData((prev) => ({
+      ...prev,
+      diagnoses: prev.diagnoses.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setSuccess(false);
+
+    try {
+      await patients.create(patientData);
+      setSuccess(true);
+      setPatientData({
+        name: "",
+        age: "",
+        gender: "",
+        diagnoses: [],
+        room: "",
+        status: "waiting",
+      });
+    } catch (err) {
+      console.error("Patient creation failed:", err);
+      setError("Error adding patient. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="container py-5">
+      <div className="row justify-content-center">
+        <div className="col-lg-10 col-xl-9">
+          <div className="card shadow border-0">
+            <div className="card-body">
+              <h2 className="mb-4 text-primary fw-bold">Add New Patient</h2>
+
+              {success && <div className="alert alert-success">✅ Patient added successfully!</div>}
+              {error && <div className="alert alert-danger">❌ {error}</div>}
+
+              <form onSubmit={handleSubmit}>
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <label htmlFor="name" className="form-label">Patient Name</label>
+                    <input
+                      id="name"
+                      type="text"
+                      name="name"
+                      className="form-control"
+                      value={patientData.name}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+
+                  <div className="col-md-3">
+                    <label htmlFor="age" className="form-label">Age</label>
+                    <input
+                      id="age"
+                      type="number"
+                      name="age"
+                      className="form-control"
+                      value={patientData.age}
+                      onChange={handleChange}
+                      required
+                      min="0"
+                    />
+                  </div>
+
+                  <div className="col-md-3">
+                    <label htmlFor="gender" className="form-label">Gender</label>
+                    <select
+                      id="gender"
+                      name="gender"
+                      className="form-select"
+                      value={patientData.gender}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="">Select</option>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+
+                  <div className="col-md-4">
+                    <label htmlFor="status" className="form-label">Status</label>
+                    <select
+                      id="status"
+                      name="status"
+                      className="form-select"
+                      value={patientData.status}
+                      onChange={handleChange}
+                    >
+                      <option value="waiting">Waiting</option>
+                      <option value="admitted">Admitted</option>
+                    </select>
+                  </div>
+
+                  <div className="col-md-4">
+                    <label htmlFor="room" className="form-label">Room Number</label>
+                    <input
+                      id="room"
+                      type="text"
+                      name="room"
+                      className="form-control"
+                      value={patientData.room}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                {/* Diagnoses section */}
+                <hr className="my-4" />
+                <h5 className="text-secondary">Diagnoses</h5>
+
+                <div className="row g-2 align-items-end mb-3">
+                  <div className="col-md-6">
+                    <select
+                      name="disease"
+                      className="form-select"
+                      value={newDiagnosis.disease}
+                      onChange={handleDiagnosisChange}
+                    >
+                      <option value="">Select Disease</option>
+                      {diseaseList.map((d) => (
+                        <option key={d._id} value={d._id}>
+                          {d.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-md-3">
+                    <input
+                      type="number"
+                      name="score"
+                      className="form-control"
+                      placeholder="Score (1–10)"
+                      min="1"
+                      max="10"
+                      value={newDiagnosis.score}
+                      onChange={handleDiagnosisChange}
+                    />
+                  </div>
+
+                  <div className="col-md-3 d-grid">
+                    <button
+                      type="button"
+                      onClick={addDiagnosis}
+                      className="btn btn-outline-primary"
+                    >
+                      <Plus size={16} className="me-1" />
+                      Add Diagnosis
+                    </button>
+                  </div>
+                </div>
+
+                {patientData.diagnoses.length > 0 && (
+                  <ul className="list-group mb-4">
+                    {patientData.diagnoses.map((diag, index) => {
+                      const disease = diseaseList.find((d) => d._id === diag.disease);
+                      return (
+                        <li
+                          key={index}
+                          className="list-group-item d-flex justify-content-between align-items-center"
+                        >
+                          <span>
+                            {disease?.name || "Unknown"}{" "}
+                            <span className="badge bg-primary ms-2">Score: {diag.score}</span>
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            onClick={() => removeDiagnosis(index)}
+                          >
+                            <X size={16} />
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                <div className="text-end">
+                  <button type="submit" className="btn btn-success px-4" disabled={loading}>
+                    {loading ? "Adding..." : "Add Patient"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default AddPatient;
