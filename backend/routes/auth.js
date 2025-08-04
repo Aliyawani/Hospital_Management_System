@@ -1,6 +1,9 @@
+// backend/routes/auth.js
+
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
+import { auth } from '../middleware/auth.js';
 import dotenv from 'dotenv';
 
 dotenv.config();
@@ -9,38 +12,30 @@ const router = express.Router();
 
 /**
  * @route   POST /api/auth/login
- * @desc    Authenticate user with username & password, return JWT
+ * @desc    Authenticate user with username, password & role — return JWT
  * @access  Public
  */
 router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
+  const { username, password, role } = req.body;
 
-  // Validate input
-  if (!username || !password) {
-    return res.status(400).json({ msg: '⚠️ Please enter both username and password.' });
+  if (!username || !password || !role) {
+    return res.status(400).json({ msg: '⚠️ Please enter username, password, and select role.' });
   }
 
   try {
-    // 🔍 Log attempt
-    console.log('🔐 Login attempt:', username);
-
-    // Find user by username
-    const user = await User.findOne({ username });
+    // ✅ Match both username and role
+    const user = await User.findOne({ username, role });
 
     if (!user) {
-      console.log('❌ User not found');
-      return res.status(400).json({ msg: '❌ Invalid username or password.' });
+      return res.status(400).json({ msg: '❌ Invalid username, password, or role.' });
     }
 
-    // Compare password
     const isMatch = await user.comparePassword(password);
 
     if (!isMatch) {
-      console.log('❌ Password mismatch for user:', username);
       return res.status(400).json({ msg: '❌ Invalid username or password.' });
     }
 
-    // Prepare JWT payload
     const payload = {
       user: {
         id: user._id,
@@ -48,15 +43,11 @@ router.post('/login', async (req, res) => {
       },
     };
 
-    // Sign JWT
     const token = jwt.sign(payload, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN || '1h',
     });
 
-    // ✅ Success
-    console.log('✅ Login successful for:', username);
-
-    return res.status(200).json({
+    res.status(200).json({
       token,
       user: {
         id: user._id,
@@ -66,7 +57,27 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     console.error('❌ Login error:', error.message);
-    return res.status(500).json({ msg: 'Server error. Please try again later.' });
+    res.status(500).json({ msg: 'Server error. Please try again later.' });
+  }
+});
+
+/**
+ * @route   GET /api/auth/me
+ * @desc    Get current logged in user
+ * @access  Private
+ */
+router.get('/me', auth, async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select('-password');
+
+    if (!user) {
+      return res.status(404).json({ msg: 'User not found' });
+    }
+
+    res.json(user);
+  } catch (err) {
+    console.error('❌ Error fetching user:', err.message);
+    res.status(500).json({ msg: 'Server error' });
   }
 });
 

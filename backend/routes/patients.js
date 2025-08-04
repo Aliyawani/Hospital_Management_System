@@ -6,9 +6,28 @@ import Patient from '../models/Patient.js';
 const router = express.Router();
 
 /**
+ * @route   GET /api/patients/assigned
+ * @desc    Get patients assigned to the logged-in doctor
+ * @access  Private (Doctor only)
+ */
+router.get('/assigned', auth, authorize('doctor'), async (req, res) => {
+  try {
+    const doctorId = req.user._id;
+    const assignedPatients = await Patient.find({ assignedDoctor: doctorId })
+      .populate('diagnoses.disease')
+      .sort({ createdAt: -1 });
+
+    res.json(assignedPatients);
+  } catch (err) {
+    console.error('❌ Assigned Patients Error:', err.message);
+    res.status(500).json({ msg: 'Server error while fetching assigned patients' });
+  }
+});
+
+/**
  * @route   GET /api/patients
  * @desc    Get all patients
- * @access  Private (Authenticated users)
+ * @access  Private (Any authenticated user)
  */
 router.get('/', auth, async (req, res) => {
   try {
@@ -39,12 +58,22 @@ router.post(
   ],
   async (req, res) => {
     const errors = validationResult(req);
-    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    if (!errors.isEmpty())
+      return res.status(400).json({ errors: errors.array() });
 
-    const { name, age, gender, diagnoses, room, status } = req.body;
+    const { name, age, gender, diagnoses, room, status, assignedDoctor } = req.body;
 
     try {
-      const newPatient = new Patient({ name, age, gender, diagnoses, room, status });
+      const newPatient = new Patient({
+        name,
+        age,
+        gender,
+        diagnoses,
+        room,
+        status,
+        assignedDoctor,
+      });
+
       const patient = await newPatient.save();
       res.status(201).json(patient);
     } catch (err) {
@@ -70,14 +99,25 @@ router.put(
   ],
   async (req, res) => {
     const errors = validationResult(req);
-    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+    if (!errors.isEmpty())
+      return res.status(400).json({ errors: errors.array() });
 
-    const { name, age, gender, diagnoses, room, status } = req.body;
+    const { name, age, gender, diagnoses, room, status, assignedDoctor } = req.body;
 
     try {
       const updatedPatient = await Patient.findByIdAndUpdate(
         req.params.id,
-        { $set: { name, age, gender, diagnoses, room, status } },
+        {
+          $set: {
+            name,
+            age,
+            gender,
+            diagnoses,
+            room,
+            status,
+            assignedDoctor,
+          },
+        },
         { new: true }
       );
 
@@ -122,10 +162,10 @@ router.put('/:id/snooze', auth, authorize('admin', 'doctor'), async (req, res) =
     if (!patient)
       return res.status(404).json({ msg: 'Patient not found' });
 
-    const snoozeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const snoozeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
     patient.diagnoses = patient.diagnoses.map((diagnosis) => ({
-      ...diagnosis._doc,
+      ...diagnosis.toObject(),
       warningSnoozedUntil: snoozeUntil,
     }));
 

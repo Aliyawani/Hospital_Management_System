@@ -21,10 +21,17 @@ const AddPatient = ({ user }) => {
   useEffect(() => {
     const fetchDiseases = async () => {
       try {
-        const data = await diseases.getAll();
-        setDiseaseList(data || []);
+        const response = await diseases.getAll();
+        const data = response?.data || response; // Fallback for shape
+        console.log("✅ Diseases fetched:", data);
+        if (Array.isArray(data)) {
+          setDiseaseList(data);
+        } else {
+          console.warn("⚠️ Unexpected diseases API response:", response);
+          setDiseaseList([]);
+        }
       } catch (error) {
-        console.error("Error fetching diseases:", error);
+        console.error("❌ Error fetching diseases:", error);
         setDiseaseList([]);
       }
     };
@@ -84,7 +91,7 @@ const AddPatient = ({ user }) => {
         status: "waiting",
       });
     } catch (err) {
-      console.error("Patient creation failed:", err);
+      console.error("❌ Patient creation failed:", err);
       setError("Error adding patient. Please try again.");
     } finally {
       setLoading(false);
@@ -105,9 +112,8 @@ const AddPatient = ({ user }) => {
               <form onSubmit={handleSubmit}>
                 <div className="row g-3">
                   <div className="col-md-6">
-                    <label htmlFor="name" className="form-label">Patient Name</label>
+                    <label className="form-label">Patient Name</label>
                     <input
-                      id="name"
                       type="text"
                       name="name"
                       className="form-control"
@@ -118,9 +124,8 @@ const AddPatient = ({ user }) => {
                   </div>
 
                   <div className="col-md-3">
-                    <label htmlFor="age" className="form-label">Age</label>
+                    <label className="form-label">Age</label>
                     <input
-                      id="age"
                       type="number"
                       name="age"
                       className="form-control"
@@ -132,9 +137,8 @@ const AddPatient = ({ user }) => {
                   </div>
 
                   <div className="col-md-3">
-                    <label htmlFor="gender" className="form-label">Gender</label>
+                    <label className="form-label">Gender</label>
                     <select
-                      id="gender"
                       name="gender"
                       className="form-select"
                       value={patientData.gender}
@@ -142,16 +146,15 @@ const AddPatient = ({ user }) => {
                       required
                     >
                       <option value="">Select</option>
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Other">Other</option>
+                      <option value="male">Male</option>
+                      <option value="female">Female</option>
+                      <option value="other">Other</option>
                     </select>
                   </div>
 
                   <div className="col-md-4">
-                    <label htmlFor="status" className="form-label">Status</label>
+                    <label className="form-label">Status</label>
                     <select
-                      id="status"
                       name="status"
                       className="form-select"
                       value={patientData.status}
@@ -163,9 +166,8 @@ const AddPatient = ({ user }) => {
                   </div>
 
                   <div className="col-md-4">
-                    <label htmlFor="room" className="form-label">Room Number</label>
+                    <label className="form-label">Room Number</label>
                     <input
-                      id="room"
                       type="text"
                       name="room"
                       className="form-control"
@@ -175,7 +177,6 @@ const AddPatient = ({ user }) => {
                   </div>
                 </div>
 
-                {/* Diagnoses section */}
                 <hr className="my-4" />
                 <h5 className="text-secondary">Diagnoses</h5>
 
@@ -188,11 +189,15 @@ const AddPatient = ({ user }) => {
                       onChange={handleDiagnosisChange}
                     >
                       <option value="">Select Disease</option>
-                      {diseaseList.map((d) => (
-                        <option key={d._id} value={d._id}>
-                          {d.name}
-                        </option>
-                      ))}
+                      {diseaseList.length === 0 ? (
+                        <option disabled>No diseases available</option>
+                      ) : (
+                        diseaseList.map((d) => (
+                          <option key={d._id} value={d._id}>
+                            {d.name}
+                          </option>
+                        ))
+                      )}
                     </select>
                   </div>
 
@@ -210,13 +215,8 @@ const AddPatient = ({ user }) => {
                   </div>
 
                   <div className="col-md-3 d-grid">
-                    <button
-                      type="button"
-                      onClick={addDiagnosis}
-                      className="btn btn-outline-primary"
-                    >
-                      <Plus size={16} className="me-1" />
-                      Add Diagnosis
+                    <button type="button" onClick={addDiagnosis} className="btn btn-outline-primary">
+                      <Plus size={16} className="me-1" /> Add Diagnosis
                     </button>
                   </div>
                 </div>
@@ -231,7 +231,7 @@ const AddPatient = ({ user }) => {
                           className="list-group-item d-flex justify-content-between align-items-center"
                         >
                           <span>
-                            {disease?.name || "Unknown"}{" "}
+                            {disease?.name || "Unknown"}
                             <span className="badge bg-primary ms-2">Score: {diag.score}</span>
                           </span>
                           <button

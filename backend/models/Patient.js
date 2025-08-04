@@ -1,23 +1,27 @@
 // models/Patient.js
 import mongoose from 'mongoose';
 
-// Diagnosis sub-schema
-const diagnosisSchema = new mongoose.Schema({
-  disease: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: 'Disease',
-    required: true,
+const diagnosisSchema = new mongoose.Schema(
+  {
+    disease: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Disease',
+      required: true,
+    },
+    score: {
+      type: Number,
+      required: true,
+    },
+    warningSnoozedUntil: {
+      type: Date,
+    },
   },
-  score: {
-    type: Number,
-    required: true,
-  },
-  warningSnoozedUntil: {
-    type: Date,
-  },
-});
+  {
+    _id: true,
+    timestamps: true, // ✅ adds createdAt to each diagnosis
+  }
+);
 
-// Main Patient schema
 const patientSchema = new mongoose.Schema(
   {
     name: {
@@ -35,7 +39,7 @@ const patientSchema = new mongoose.Schema(
       trim: true,
       enum: ['male', 'female', 'other'],
     },
-    diagnoses: [diagnosisSchema],
+    diagnoses: [diagnosisSchema], // ✅ with timestamps now
     room: {
       type: String,
       default: null,
@@ -46,12 +50,16 @@ const patientSchema = new mongoose.Schema(
       enum: ['admitted', 'waiting'],
       default: 'waiting',
     },
+    assignedDoctor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: false,
+    },
   },
   {
-    timestamps: true, // Automatically adds createdAt and updatedAt
+    timestamps: true,
   }
 );
 
-// Create the Patient model
 const Patient = mongoose.model('Patient', patientSchema);
 export default Patient;

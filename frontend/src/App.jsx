@@ -1,23 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
+// Components
 import Sidebar from './components/Sidebar';
+import DoctorSidebar from './components/DoctorSidebar';
 import PatientDashboard from './components/PatientDashboard';
 import AddPatient from './components/AddPatient';
 import LoginForm from './components/LoginForm';
+import NurseDashboard from './components/NurseDashboard';
+
+// Pages
 import SettingsPage from './pages/SettingsPage';
 import DoctorDashboard from './pages/DoctorDashboard';
-import NurseDashboard from './pages/NurseDashboard';
+import DoctorPatients from './pages/DoctorPatients';
+import DiagnosisHistory from './pages/DiagnosisHistory';
+import DoctorSchedule from './pages/DoctorSchedule';
+
+// Services
 import { auth } from './services/api';
 
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [darkMode, setDarkMode] = useState(() => {
-    return localStorage.getItem('darkMode') === 'true';
-  });
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
-  // Check if user is authenticated
   useEffect(() => {
     const checkAuth = async () => {
       try {
@@ -32,7 +38,6 @@ function App() {
     checkAuth();
   }, []);
 
-  // Apply dark mode class to body
   useEffect(() => {
     localStorage.setItem('darkMode', darkMode);
     document.body.classList.toggle('bg-dark', darkMode);
@@ -41,16 +46,6 @@ function App() {
     document.body.classList.toggle('text-dark', !darkMode);
   }, [darkMode]);
 
-  if (loading) {
-    return (
-      <div className="d-flex align-items-center justify-content-center min-vh-100">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
   const sharedProps = {
     user,
     setUser,
@@ -58,9 +53,9 @@ function App() {
     toggleDarkMode: () => setDarkMode((prev) => !prev),
   };
 
-  const renderLayout = (routes) => (
+  const renderLayout = (SidebarComponent, routes, sidebarProps = {}) => (
     <div className="d-flex min-vh-100 w-100">
-      <Sidebar {...sharedProps} />
+      <SidebarComponent {...sharedProps} {...sidebarProps} />
       <div className="flex-grow-1 overflow-auto p-4">
         <Routes>{routes}</Routes>
       </div>
@@ -70,41 +65,56 @@ function App() {
   const getRoutesByRole = (role) => {
     switch (role) {
       case 'admin':
-        return renderLayout([
+        return renderLayout(Sidebar, [
           <Route key="admin-dashboard" path="/admin/dashboard" element={<PatientDashboard {...sharedProps} />} />,
           <Route key="add-patient" path="/add-patient" element={<AddPatient {...sharedProps} />} />,
           <Route key="settings" path="/settings" element={<SettingsPage {...sharedProps} />} />,
-          <Route key="redirect-admin" path="*" element={<Navigate to="/admin/dashboard" />} />,
+          <Route key="admin-catch" path="*" element={<Navigate to="/admin/dashboard" />} />,
         ]);
 
       case 'doctor':
-        return renderLayout([
-          <Route key="doctor-dashboard" path="/doctor/dashboard" element={<DoctorDashboard />} />,
-          <Route key="redirect-doctor" path="*" element={<Navigate to="/doctor/dashboard" />} />,
-        ]);
+        return renderLayout(
+          DoctorSidebar,
+          [
+            <Route key="doctor-dashboard" path="/doctor/dashboard" element={<DoctorDashboard {...sharedProps} />} />,
+            <Route key="doctor-patients" path="/doctor/patients" element={<DoctorPatients {...sharedProps} />} />,
+            <Route key="doctor-diagnosis" path="/doctor/diagnosis" element={<DiagnosisHistory {...sharedProps} />} />,
+            <Route key="doctor-schedule" path="/doctor/schedule" element={<DoctorSchedule {...sharedProps} />} />,
+            <Route key="doctor-catch" path="*" element={<Navigate to="/doctor/dashboard" />} />,
+          ],
+          { onLogout: () => setUser(null) }
+        );
 
       case 'nurse':
-        return renderLayout([
-          <Route key="nurse-dashboard" path="/nurse/dashboard" element={<NurseDashboard />} />,
-          <Route key="redirect-nurse" path="*" element={<Navigate to="/nurse/dashboard" />} />,
+        return renderLayout(Sidebar, [
+          <Route key="nurse-dashboard" path="/nurse/dashboard" element={<NurseDashboard {...sharedProps} />} />,
+          <Route key="nurse-catch" path="*" element={<Navigate to="/nurse/dashboard" />} />,
         ]);
 
       default:
-        return <Navigate to="/login" />;
+        return (
+          <Routes>
+            <Route path="*" element={<Navigate to="/login" />} />
+          </Routes>
+        );
     }
   };
 
   return (
     <Router>
-      {user ? (
+      {loading ? (
+        <div className="d-flex align-items-center justify-content-center min-vh-100">
+          <div className="spinner-border text-primary" role="status">
+            <span className="visually-hidden">Loading...</span>
+          </div>
+        </div>
+      ) : user ? (
         getRoutesByRole(user.role)
       ) : (
-        <div className="w-100">
-          <Routes>
-            <Route path="/login" element={<LoginForm setUser={setUser} />} />
-            <Route path="*" element={<Navigate to="/login" />} />
-          </Routes>
-        </div>
+        <Routes>
+          <Route path="/login" element={<LoginForm setUser={setUser} />} />
+          <Route path="*" element={<Navigate to="/login" />} />
+        </Routes>
       )}
     </Router>
   );

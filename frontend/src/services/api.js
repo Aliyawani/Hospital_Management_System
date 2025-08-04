@@ -1,18 +1,15 @@
-// frontend/src/services/api.js
 import axios from 'axios';
 
-// ✅ Use relative URL for proxy support
 const API_BASE_URL = '/api';
 
-// Create axios instance with default config
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
-    'Content-Type': 'application/json'
-  }
+    'Content-Type': 'application/json',
+  },
+  withCredentials: true,
 });
 
-// Request interceptor to add auth token
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -21,94 +18,79 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// Response interceptor for global error handling (optional but useful)
 api.interceptors.response.use(
-  (response) => response, // If status is in 2xx range, return response
+  (response) => response,
   (error) => {
-    // Example: Automatically logout on 401 Unauthorized
-    if (error.response && error.response.status === 401) {
-      // Clear token from localStorage
+    if (error.response?.status === 401) {
       localStorage.removeItem('token');
-      // Redirect to login page or update app state
-      // This part requires integration with your App's state management
-      // For example, you could call a function passed down from App.js
-      // if (typeof window.handleUnauthorized === 'function') {
-      //   window.handleUnauthorized(); 
-      // } else {
-        // Fallback: reload the page to trigger App.js useEffect check
-        window.location.reload();
-      // }
+      window.location.href = '/';
     }
     return Promise.reject(error);
   }
 );
 
-// Auth API
 export const auth = {
   login: async (username, password) => {
-    const response = await api.post('/auth/login', { username, password });
-    const { token, role } = response.data;
+    const res = await api.post('/auth/login', { username, password });
+    const { token, role } = res.data;
     localStorage.setItem('token', token);
-    return { token, role }; // Return role as per your App.js expectation
+    return { token, role };
   },
-  
+
   getUser: async () => {
-    const response = await api.get('/auth/user');
-    return response.data;
+    const res = await api.get('/auth/me');
+    return res.data;
   },
-  
+
   logout: () => {
     localStorage.removeItem('token');
-    // Note: The calling component (e.g., Sidebar) should also update its state
-    // to reflect the logout, typically by calling a prop function like setUser(null)
-  }
+  },
 };
 
-// Patients API
 export const patients = {
+  getAssignedToDoctor: async () =>
+    (await api.get('/patients/assigned')).data,
+
   getAll: async () => {
-    const response = await api.get('/patients');
-    return response.data;
+    const token = localStorage.getItem('token');
+    if (!token) throw new Error('No token found');
+
+    const payload = JSON.parse(atob(token.split('.')[1]));
+    const role = payload?.user?.role;
+
+    if (role === 'doctor') {
+      return (await api.get('/patients/assigned')).data;
+    } else {
+      return (await api.get('/patients')).data;
+    }
   },
-  
-  create: async (patientData) => {
-    const response = await api.post('/patients', patientData);
-    return response.data;
-  },
-  
-  update: async (id, patientData) => {
-    const response = await api.put(`/patients/${id}`, patientData);
-    return response.data;
-  },
-  
-  delete: async (id) => {
-    const response = await api.delete(`/patients/${id}`);
-    return response.data;
-  },
-  
-  snoozeWarning: async (id) => {
-    const response = await api.put(`/patients/${id}/snooze`);
-    return response.data;
-  }
+
+  create: async (data) => (await api.post('/patients', data)).data,
+  update: async (id, data) => (await api.put(`/patients/${id}`, data)).data,
+  delete: async (id) => (await api.delete(`/patients/${id}`)).data,
+  snoozeWarning: async (id) => (await api.put(`/patients/${id}/snooze`)).data,
 };
 
-// Diseases API
 export const diseases = {
-  getAll: async () => {
-    const response = await api.get('/diseases');
-    return response.data;
-  },
-  
-  create: async (diseaseData) => {
-    const response = await api.post('/diseases', diseaseData);
-    return response.data;
-  }
+  getAll: async () => (await api.get('/diseases')).data,
+  create: async (data) => (await api.post('/diseases', data)).data,
 };
 
-// Export the base api instance if needed for direct calls
+export const appointments = {
+  getByDoctor: async (doctorId) =>
+    (await api.get(`/appointments/doctor/${doctorId}`)).data,
+
+  getAll: async () => (await api.get('/appointments')).data,
+  create: async (data) => (await api.post('/appointments', data)).data,
+  update: async (id, data) => (await api.put(`/appointments/${id}`, data)).data,
+  delete: async (id) => (await api.delete(`/appointments/${id}`)).data,
+};
+
+export const diagnosis = {
+  getDoctorHistory: async () => (await api.get('/diagnosis/history')).data,
+};
+
 export default api;

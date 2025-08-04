@@ -8,6 +8,7 @@
     "client": "cd frontend && npm start"
   },
   "devDependencies": {
+    "@rollup/plugin-babel": "^6.0.4",
     "concurrently": "^9.2.0"
   },
   "dependencies": {
@@ -15,6 +16,7 @@
     "bootstrap-icons": "^1.13.1",
     "react": "^18.2.0",
     "react-bootstrap": "^2.10.10",
+    "react-csv": "^2.2.2",
     "react-dom": "^18.2.0"
   }
 }

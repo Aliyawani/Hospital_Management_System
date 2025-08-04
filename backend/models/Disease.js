@@ -1,16 +1,25 @@
 // models/Disease.js
 import mongoose from 'mongoose';
 
-const diseaseSchema = new mongoose.Schema({
-  name: {
-    type: String,
-    required: true,
-    unique: true
+const diseaseSchema = new mongoose.Schema(
+  {
+    name: {
+      type: String,
+      required: [true, 'Disease name is required'],
+      unique: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      default: '',
+      trim: true,
+    },
   },
-  description: {
-    type: String
+  {
+    timestamps: true, // createdAt, updatedAt
   }
-});
+);
 
-const Disease = mongoose.model('Disease', diseaseSchema);
+// Avoid model overwrite in dev with hot reload
+const Disease = mongoose.models.Disease || mongoose.model('Disease', diseaseSchema);
 export default Disease;

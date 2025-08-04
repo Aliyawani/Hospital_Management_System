@@ -1,7 +1,7 @@
-// frontend/src/components/PatientDashboard.jsx
 import React, { useState, useEffect } from "react";
 import DataTable from "react-data-table-component";
 import { patients } from "../services/api";
+import { Search, Users } from "lucide-react";
 
 const customStyles = {
   rows: {
@@ -11,8 +11,8 @@ const customStyles = {
   },
   headCells: {
     style: {
-      backgroundColor: "#f8f9fa",
-      color: "#212529",
+      backgroundColor: "#f1f3f5",
+      color: "#495057",
       fontWeight: "bold",
       fontSize: "14px",
     },
@@ -24,7 +24,7 @@ const customStyles = {
   },
 };
 
-const PatientDashboard = ({ user }) => {
+const PatientDashboard = () => {
   const [allPatients, setAllPatients] = useState([]);
   const [filteredPatients, setFilteredPatients] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -38,14 +38,13 @@ const PatientDashboard = ({ user }) => {
         const data = await patients.getAll();
         setAllPatients(data);
         setFilteredPatients(data);
-      } catch (error) {
-        console.error("Error fetching patients:", error);
-        setError("Failed to load patient data. Please try again later.");
+      } catch (err) {
+        console.error("Error fetching patients:", err);
+        setError("Failed to load patient data. Please try again.");
       } finally {
         setLoading(false);
       }
     };
-
     fetchPatients();
   }, []);
 
@@ -56,6 +55,10 @@ const PatientDashboard = ({ user }) => {
     );
     setFilteredPatients(filtered);
   }, [searchTerm, allPatients]);
+
+  const total = allPatients.length;
+  const admitted = allPatients.filter((p) => p.status === "admitted").length;
+  const waiting = allPatients.filter((p) => p.status === "waiting").length;
 
   const columns = [
     {
@@ -85,9 +88,9 @@ const PatientDashboard = ({ user }) => {
         <span
           className={`badge rounded-pill px-3 py-2 ${
             row.status === "admitted"
-              ? "bg-success-subtle text-success fw-semibold"
-              : "bg-warning-subtle text-warning fw-semibold"
-          }`}
+              ? "bg-success text-light"
+              : "bg-warning text-dark"
+          } fw-semibold`}
         >
           {row.status}
         </span>
@@ -97,7 +100,7 @@ const PatientDashboard = ({ user }) => {
 
   if (loading) {
     return (
-      <div className="d-flex justify-content-center align-items-center vh-100">
+      <div className="d-flex justify-content-center align-items-center vh-100 bg-white">
         <div className="spinner-border text-primary" role="status" />
       </div>
     );
@@ -106,7 +109,7 @@ const PatientDashboard = ({ user }) => {
   if (error) {
     return (
       <div className="container mt-5">
-        <div className="alert alert-danger" role="alert">
+        <div className="alert alert-danger shadow-sm" role="alert">
           <strong>Error:</strong> {error}
         </div>
       </div>
@@ -114,37 +117,89 @@ const PatientDashboard = ({ user }) => {
   }
 
   return (
-    <div className="container py-5">
+    <div className="container-fluid py-5 px-lg-5 bg-white min-vh-100">
       <div className="row justify-content-center">
-        <div className="col-lg-10 col-xl-9">
-          <div className="card shadow border-0">
-            <div className="card-body">
-              <h2 className="mb-4 text-primary fw-bold">Patient Dashboard</h2>
-              <p className="text-muted mb-4">Overview of all registered patients</p>
+        <div className="col-xl-10">
+          {/* Blue Header */}
+          <div
+            className="card shadow-lg border-0 text-white mb-4"
+            style={{
+              backgroundColor: "#007bff",
+              borderRadius: "1.5rem",
+            }}
+          >
+            <div className="card-body d-flex justify-content-between align-items-center p-4">
+              <div>
+                <h2 className="fw-bold mb-1 text-white">Patient Dashboard</h2>
+                <p className="mb-0 text-white-50">
+                  Overview of your assigned patients
+                </p>
+              </div>
+              <Users size={50} color="white" />
+            </div>
+          </div>
 
-              <div className="mb-3 d-flex justify-content-end">
+          {/* Stats */}
+          <div className="row g-4 mb-4">
+            <div className="col-md-4">
+              <div className="card shadow-sm border-start border-4 border-primary rounded-3">
+                <div className="card-body">
+                  <h6 className="text-muted">Total Patients</h6>
+                  <h4 className="fw-bold text-primary">{total}</h4>
+                </div>
+              </div>
+            </div>
+            <div className="col-md-4">
+              <div className="card shadow-sm border-start border-4 border-success rounded-3">
+                <div className="card-body">
+                  <h6 className="text-muted">Admitted</h6>
+                  <h4 className="fw-bold text-success">{admitted}</h4>
+                </div>
+              </div>
+            </div>
+            <div className="col-md-4">
+              <div className="card shadow-sm border-start border-4 border-warning rounded-3">
+                <div className="card-body">
+                  <h6 className="text-muted">Waiting</h6>
+                  <h4 className="fw-bold text-warning">{waiting}</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Search & Table */}
+          <div className="card shadow border-0 rounded-4">
+            <div className="card-body p-4">
+              <div className="input-group mb-4 w-50 ms-auto">
+                <span className="input-group-text bg-white border-end-0">
+                  <Search size={18} />
+                </span>
                 <input
                   type="text"
-                  className="form-control w-50"
-                  placeholder="Search by name"
+                  className="form-control border-start-0"
+                  placeholder="Search by name..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
 
-              <DataTable
-                columns={columns}
-                data={filteredPatients}
-                pagination
-                highlightOnHover
-                responsive
-                fixedHeader
-                fixedHeaderScrollHeight="400px"
-                noDataComponent={
-                  <div className="text-center text-muted py-3">No patients found.</div>
-                }
-                customStyles={customStyles}
-              />
+              <div className="table-responsive">
+                <DataTable
+                  columns={columns}
+                  data={filteredPatients}
+                  pagination
+                  highlightOnHover
+                  responsive
+                  fixedHeader
+                  fixedHeaderScrollHeight="400px"
+                  noDataComponent={
+                    <div className="text-center text-muted py-4">
+                      No patients found.
+                    </div>
+                  }
+                  customStyles={customStyles}
+                />
+              </div>
             </div>
           </div>
         </div>
