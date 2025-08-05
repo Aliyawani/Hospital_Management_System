@@ -30,8 +30,24 @@ const appointmentSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
+
+// ✅ Optional: Virtual field to combine date and time into single DateTime object
+appointmentSchema.virtual('dateTime').get(function () {
+  if (!this.date || !this.time) return null;
+  try {
+    const [hours, minutes] = this.time.split(':').map(Number);
+    const dateTime = new Date(this.date);
+    dateTime.setHours(hours);
+    dateTime.setMinutes(minutes);
+    return dateTime;
+  } catch {
+    return null;
+  }
+});
 
 const Appointment = mongoose.model('Appointment', appointmentSchema);
 export default Appointment;

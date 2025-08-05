@@ -27,6 +27,7 @@ const LoginForm = ({ setUser }) => {
       const res = await axios.post('/api/auth/login', {
         username,
         password,
+        role, // ✅ This was missing before
       });
 
       const { token, user } = res.data;
@@ -84,7 +85,7 @@ const LoginForm = ({ setUser }) => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               required
-              readOnly // Prevent editing since it's tied to role
+              readOnly
             />
           </div>
 

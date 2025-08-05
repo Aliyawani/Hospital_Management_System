@@ -1,3 +1,4 @@
+// AddPatient.jsx
 import React, { useState, useEffect } from "react";
 import { diseases, patients } from "../services/api";
 import { Plus, X } from "lucide-react";
@@ -14,29 +15,24 @@ const AddPatient = ({ user }) => {
 
   const [diseaseList, setDiseaseList] = useState([]);
   const [newDiagnosis, setNewDiagnosis] = useState({ disease: "", score: "" });
+  const [newDiseaseName, setNewDiseaseName] = useState("");
+
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const fetchDiseases = async () => {
-      try {
-        const response = await diseases.getAll();
-        const data = response?.data || response; // Fallback for shape
-        console.log("✅ Diseases fetched:", data);
-        if (Array.isArray(data)) {
-          setDiseaseList(data);
-        } else {
-          console.warn("⚠️ Unexpected diseases API response:", response);
-          setDiseaseList([]);
-        }
-      } catch (error) {
-        console.error("❌ Error fetching diseases:", error);
-        setDiseaseList([]);
-      }
-    };
     fetchDiseases();
   }, []);
+
+  const fetchDiseases = async () => {
+    try {
+      const response = await diseases.getAll();
+      setDiseaseList(response);
+    } catch (error) {
+      console.error("❌ Error fetching diseases:", error);
+    }
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -71,6 +67,19 @@ const AddPatient = ({ user }) => {
       ...prev,
       diagnoses: prev.diagnoses.filter((_, i) => i !== index),
     }));
+  };
+
+  const handleAddDisease = async () => {
+    if (!newDiseaseName.trim()) return;
+
+    try {
+      await diseases.create({ name: newDiseaseName });
+      await fetchDiseases(); // 🔁 Refresh disease list
+      setNewDiseaseName("");
+    } catch (err) {
+      console.error("❌ Error adding disease:", err);
+      setError("Failed to add disease. Make sure you're authorized.");
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -189,15 +198,11 @@ const AddPatient = ({ user }) => {
                       onChange={handleDiagnosisChange}
                     >
                       <option value="">Select Disease</option>
-                      {diseaseList.length === 0 ? (
-                        <option disabled>No diseases available</option>
-                      ) : (
-                        diseaseList.map((d) => (
-                          <option key={d._id} value={d._id}>
-                            {d.name}
-                          </option>
-                        ))
-                      )}
+                      {diseaseList.map((d) => (
+                        <option key={d._id} value={d._id}>
+                          {d.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
@@ -217,6 +222,28 @@ const AddPatient = ({ user }) => {
                   <div className="col-md-3 d-grid">
                     <button type="button" onClick={addDiagnosis} className="btn btn-outline-primary">
                       <Plus size={16} className="me-1" /> Add Diagnosis
+                    </button>
+                  </div>
+                </div>
+
+                <div className="row g-2 mb-3">
+                  <div className="col-md-6">
+                    <input
+                      type="text"
+                      className="form-control"
+                      placeholder="New disease name"
+                      value={newDiseaseName}
+                      onChange={(e) => setNewDiseaseName(e.target.value)}
+                    />
+                  </div>
+                  <div className="col-md-3 d-grid">
+                    <button
+                      type="button"
+                      className="btn btn-outline-success"
+                      onClick={handleAddDisease}
+                      disabled={!newDiseaseName.trim()}
+                    >
+                      ➕ Add New Disease
                     </button>
                   </div>
                 </div>

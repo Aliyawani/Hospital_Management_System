@@ -17,12 +17,10 @@ const DiagnosisHistory = () => {
 
   useEffect(() => {
     const fetchDiagnosisHistory = async () => {
-      setLoading(true);
-      setError('');
-
       try {
-        const data = await api.get('/diagnosis/history');
-        setHistory(data.data); // Axios returns { data: [...] }
+        setLoading(true);
+        const response = await api.get('/diagnosis/history');
+        setHistory(response.data); // Axios returns { data: [...] }
       } catch (err) {
         console.error('❌ Error fetching diagnosis history:', err);
         setError('Failed to load diagnosis history.');
@@ -53,7 +51,7 @@ const DiagnosisHistory = () => {
               <Card className="shadow-sm border-0 rounded-4 h-100">
                 <Card.Body>
                   <div className="mb-2">
-                    <h5 className="fw-semibold mb-0 text-dark">
+                    <h5 className="fw-semibold text-dark mb-0">
                       {entry.patientName}
                     </h5>
                     <small className="text-muted">
@@ -68,7 +66,7 @@ const DiagnosisHistory = () => {
                   {entry.warningSnoozedUntil && (
                     <div className="mb-2">
                       <small className="text-muted">
-                        Snoozed until:{' '}
+                        Snoozed Until:{' '}
                         {new Date(entry.warningSnoozedUntil).toLocaleString()}
                       </small>
                     </div>

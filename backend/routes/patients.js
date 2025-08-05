@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { body, validationResult } from 'express-validator';
 import { auth, authorize } from '../middleware/auth.js';
 import Patient from '../models/Patient.js';
@@ -33,6 +34,7 @@ router.get('/', auth, async (req, res) => {
   try {
     const patients = await Patient.find()
       .populate('diagnoses.disease')
+      .populate('treatment.prescribedBy', 'username role')
       .sort({ createdAt: -1 });
 
     res.json(patients);
@@ -58,24 +60,29 @@ router.post(
   ],
   async (req, res) => {
     const errors = validationResult(req);
-    if (!errors.isEmpty())
-      return res.status(400).json({ errors: errors.array() });
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     const { name, age, gender, diagnoses, room, status, assignedDoctor } = req.body;
 
     try {
+      const diagnosesWithObjectIds = (diagnoses || []).map((d) => ({
+        disease: new mongoose.Types.ObjectId(d.disease),
+        score: d.score,
+      }));
+
       const newPatient = new Patient({
         name,
         age,
         gender,
-        diagnoses,
+        diagnoses: diagnosesWithObjectIds,
         room,
         status,
-        assignedDoctor,
+        assignedDoctor: assignedDoctor || null,
       });
 
       const patient = await newPatient.save();
-      res.status(201).json(patient);
+      const populated = await patient.populate('diagnoses.disease');
+      res.status(201).json(populated);
     } catch (err) {
       console.error('❌ Add Patient Error:', err.message);
       res.status(500).json({ msg: 'Server error while adding patient' });
@@ -99,12 +106,16 @@ router.put(
   ],
   async (req, res) => {
     const errors = validationResult(req);
-    if (!errors.isEmpty())
-      return res.status(400).json({ errors: errors.array() });
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     const { name, age, gender, diagnoses, room, status, assignedDoctor } = req.body;
 
     try {
+      const diagnosesWithObjectIds = (diagnoses || []).map((d) => ({
+        disease: new mongoose.Types.ObjectId(d.disease),
+        score: d.score,
+      }));
+
       const updatedPatient = await Patient.findByIdAndUpdate(
         req.params.id,
         {
@@ -112,14 +123,14 @@ router.put(
             name,
             age,
             gender,
-            diagnoses,
+            diagnoses: diagnosesWithObjectIds,
             room,
             status,
-            assignedDoctor,
+            assignedDoctor: assignedDoctor || null,
           },
         },
         { new: true }
-      );
+      ).populate('diagnoses.disease');
 
       if (!updatedPatient)
         return res.status(404).json({ msg: 'Patient not found' });
@@ -133,6 +144,51 @@ router.put(
 );
 
 /**
+ * @route   PUT /api/patients/:id/treatment
+ * @desc    Doctor submits treatment & medicines
+ * @access  Private (Doctor only)
+ */
+router.put(
+  '/:id/treatment',
+  [
+    auth,
+    authorize('doctor'),
+    body('notes').notEmpty().withMessage('Treatment notes are required'),
+    body('medicines').isArray({ min: 1 }).withMessage('At least one medicine is required'),
+    body('medicines.*.name').notEmpty().withMessage('Medicine name is required'),
+    body('medicines.*.dosage').notEmpty().withMessage('Dosage is required'),
+    body('medicines.*.frequency').notEmpty().withMessage('Frequency is required'),
+  ],
+  async (req, res) => {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
+
+    const { notes, medicines } = req.body;
+
+    try {
+      const patient = await Patient.findById(req.params.id);
+      if (!patient) return res.status(404).json({ msg: 'Patient not found' });
+
+      patient.treatment = {
+        notes,
+        medicines,
+        prescribedBy: req.user._id,
+        prescribedAt: new Date(),
+      };
+
+      patient.updatedAt = new Date(); // 🔄 Ensure diagnosis history picks this up
+      await patient.save();
+
+      const updated = await patient.populate('treatment.prescribedBy', 'username role');
+      res.json(updated);
+    } catch (err) {
+      console.error('❌ Submit Treatment Error:', err.message);
+      res.status(500).json({ msg: 'Server error while submitting treatment' });
+    }
+  }
+);
+
+/**
  * @route   DELETE /api/patients/:id
  * @desc    Delete a patient
  * @access  Private (Admin, Doctor)
@@ -140,8 +196,7 @@ router.put(
 router.delete('/:id', auth, authorize('admin', 'doctor'), async (req, res) => {
   try {
     const patient = await Patient.findById(req.params.id);
-    if (!patient)
-      return res.status(404).json({ msg: 'Patient not found' });
+    if (!patient) return res.status(404).json({ msg: 'Patient not found' });
 
     await patient.deleteOne();
     res.json({ msg: 'Patient removed successfully' });
@@ -159,10 +214,9 @@ router.delete('/:id', auth, authorize('admin', 'doctor'), async (req, res) => {
 router.put('/:id/snooze', auth, authorize('admin', 'doctor'), async (req, res) => {
   try {
     const patient = await Patient.findById(req.params.id);
-    if (!patient)
-      return res.status(404).json({ msg: 'Patient not found' });
+    if (!patient) return res.status(404).json({ msg: 'Patient not found' });
 
-    const snoozeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+    const snoozeUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
     patient.diagnoses = patient.diagnoses.map((diagnosis) => ({
       ...diagnosis.toObject(),

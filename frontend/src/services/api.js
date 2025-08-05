@@ -10,6 +10,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// 🔐 Add token to request headers
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token');
@@ -21,6 +22,7 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// 🚫 Auto logout on 401 Unauthorized
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -32,6 +34,9 @@ api.interceptors.response.use(
   }
 );
 
+//
+// 🔐 Auth APIs
+//
 export const auth = {
   login: async (username, password) => {
     const res = await api.post('/auth/login', { username, password });
@@ -40,31 +45,35 @@ export const auth = {
     return { token, role };
   },
 
-  getUser: async () => {
-    const res = await api.get('/auth/me');
-    return res.data;
-  },
+  getUser: async () => (await api.get('/auth/me')).data,
 
   logout: () => {
     localStorage.removeItem('token');
   },
 };
 
+//
+// 🧑‍🤝‍🧑 Patient APIs
+//
 export const patients = {
-  getAssignedToDoctor: async () =>
-    (await api.get('/patients/assigned')).data,
+  getAssignedToDoctor: async () => (await api.get('/patients/assigned')).data,
 
   getAll: async () => {
     const token = localStorage.getItem('token');
     if (!token) throw new Error('No token found');
 
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const role = payload?.user?.role;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      const role = payload?.user?.role;
 
-    if (role === 'doctor') {
-      return (await api.get('/patients/assigned')).data;
-    } else {
-      return (await api.get('/patients')).data;
+      if (role === 'doctor') {
+        return (await api.get('/patients/assigned')).data;
+      } else {
+        return (await api.get('/patients')).data;
+      }
+    } catch (err) {
+      console.error('❌ Failed to decode token:', err);
+      return [];
     }
   },
 
@@ -72,13 +81,23 @@ export const patients = {
   update: async (id, data) => (await api.put(`/patients/${id}`, data)).data,
   delete: async (id) => (await api.delete(`/patients/${id}`)).data,
   snoozeWarning: async (id) => (await api.put(`/patients/${id}/snooze`)).data,
+
+  // ✅ New API: Assign Treatment and Medicines
+  submitTreatment: async (id, data) =>
+    (await api.put(`/patients/${id}/treatment`, data)).data,
 };
 
+//
+// 🦠 Disease APIs
+//
 export const diseases = {
   getAll: async () => (await api.get('/diseases')).data,
   create: async (data) => (await api.post('/diseases', data)).data,
 };
 
+//
+// 📅 Appointment APIs
+//
 export const appointments = {
   getByDoctor: async (doctorId) =>
     (await api.get(`/appointments/doctor/${doctorId}`)).data,
@@ -89,6 +108,9 @@ export const appointments = {
   delete: async (id) => (await api.delete(`/appointments/${id}`)).data,
 };
 
+//
+// 📈 Diagnosis History (for doctors)
+//
 export const diagnosis = {
   getDoctorHistory: async () => (await api.get('/diagnosis/history')).data,
 };

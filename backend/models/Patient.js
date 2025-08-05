@@ -18,7 +18,36 @@ const diagnosisSchema = new mongoose.Schema(
   },
   {
     _id: true,
-    timestamps: true, // ✅ adds createdAt to each diagnosis
+    timestamps: true,
+  }
+);
+
+const treatmentSchema = new mongoose.Schema(
+  {
+    notes: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    medicines: [
+      {
+        name: { type: String, required: true },
+        dosage: { type: String, required: true },
+        frequency: { type: String, required: true },
+      },
+    ],
+    prescribedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+    prescribedAt: {
+      type: Date,
+      default: Date.now,
+    },
+  },
+  {
+    _id: false,
   }
 );
 
@@ -36,14 +65,14 @@ const patientSchema = new mongoose.Schema(
     gender: {
       type: String,
       required: true,
-      trim: true,
       enum: ['male', 'female', 'other'],
+      trim: true,
     },
-    diagnoses: [diagnosisSchema], // ✅ with timestamps now
+    diagnoses: [diagnosisSchema],
     room: {
       type: String,
-      default: null,
       trim: true,
+      default: null,
     },
     status: {
       type: String,
@@ -53,8 +82,8 @@ const patientSchema = new mongoose.Schema(
     assignedDoctor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: false,
     },
+    treatment: treatmentSchema, // ✅ new treatment section
   },
   {
     timestamps: true,

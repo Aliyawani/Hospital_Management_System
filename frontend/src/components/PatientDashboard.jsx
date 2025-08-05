@@ -3,12 +3,9 @@ import DataTable from "react-data-table-component";
 import { patients } from "../services/api";
 import { Search, Users } from "lucide-react";
 
+// ✅ Custom DataTable styles
 const customStyles = {
-  rows: {
-    style: {
-      minHeight: "60px",
-    },
-  },
+  rows: { style: { minHeight: "60px" } },
   headCells: {
     style: {
       backgroundColor: "#f1f3f5",
@@ -17,11 +14,7 @@ const customStyles = {
       fontSize: "14px",
     },
   },
-  cells: {
-    style: {
-      fontSize: "14px",
-    },
-  },
+  cells: { style: { fontSize: "14px" } },
 };
 
 const PatientDashboard = () => {
@@ -39,7 +32,7 @@ const PatientDashboard = () => {
         setAllPatients(data);
         setFilteredPatients(data);
       } catch (err) {
-        console.error("Error fetching patients:", err);
+        console.error("❌ Error fetching patients:", err);
         setError("Failed to load patient data. Please try again.");
       } finally {
         setLoading(false);
@@ -81,20 +74,64 @@ const PatientDashboard = () => {
       selector: (row) => row.gender || "N/A",
     },
     {
+      name: "Diseases",
+      cell: (row) =>
+        Array.isArray(row.diagnoses) && row.diagnoses.length > 0 ? (
+          row.diagnoses.map((d, i) => (
+            <span
+              key={i}
+              className="badge bg-info text-dark me-1 mb-1"
+              title={`Score: ${d.score}`}
+            >
+              {d?.disease?.name || "Unknown"}
+            </span>
+          ))
+        ) : (
+          <span className="badge bg-secondary">No Diseases</span>
+        ),
+    },
+    {
       name: "Status",
       selector: (row) => row.status || "N/A",
       sortable: true,
       cell: (row) => (
         <span
-          className={`badge rounded-pill px-3 py-2 ${
+          className={`badge rounded-pill px-3 py-2 fw-semibold ${
             row.status === "admitted"
               ? "bg-success text-light"
-              : "bg-warning text-dark"
-          } fw-semibold`}
+              : row.status === "waiting"
+              ? "bg-warning text-dark"
+              : "bg-secondary"
+          }`}
         >
           {row.status}
         </span>
       ),
+    },
+    {
+      name: "Treatment",
+      cell: (row) => {
+        if (!row.treatment || !row.treatment.notes) {
+          return <span className="text-muted">No Treatment</span>;
+        }
+
+        return (
+          <div>
+            <div className="fw-semibold">{row.treatment.notes}</div>
+            <small className="text-muted">
+              by {row.treatment.prescribedBy?.username || "Unknown"} on{" "}
+              {new Date(row.treatment.prescribedAt).toLocaleDateString()}
+            </small>
+            <ul className="mb-0 mt-1">
+              {row.treatment.medicines?.map((med, idx) => (
+                <li key={idx}>
+                  {med.name} - {med.dosage} - {med.frequency}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      },
     },
   ];
 
@@ -120,26 +157,23 @@ const PatientDashboard = () => {
     <div className="container-fluid py-5 px-lg-5 bg-white min-vh-100">
       <div className="row justify-content-center">
         <div className="col-xl-10">
-          {/* Blue Header */}
+          {/* 🧾 Header */}
           <div
             className="card shadow-lg border-0 text-white mb-4"
-            style={{
-              backgroundColor: "#007bff",
-              borderRadius: "1.5rem",
-            }}
+            style={{ backgroundColor: "#007bff", borderRadius: "1.5rem" }}
           >
             <div className="card-body d-flex justify-content-between align-items-center p-4">
               <div>
                 <h2 className="fw-bold mb-1 text-white">Patient Dashboard</h2>
                 <p className="mb-0 text-white-50">
-                  Overview of your assigned patients
+                  Overview of all patients with their health status
                 </p>
               </div>
               <Users size={50} color="white" />
             </div>
           </div>
 
-          {/* Stats */}
+          {/* 📈 Stats */}
           <div className="row g-4 mb-4">
             <div className="col-md-4">
               <div className="card shadow-sm border-start border-4 border-primary rounded-3">
@@ -167,7 +201,7 @@ const PatientDashboard = () => {
             </div>
           </div>
 
-          {/* Search & Table */}
+          {/* 🔍 Search + Table */}
           <div className="card shadow border-0 rounded-4">
             <div className="card-body p-4">
               <div className="input-group mb-4 w-50 ms-auto">

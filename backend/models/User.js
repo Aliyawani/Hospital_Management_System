@@ -1,3 +1,5 @@
+// backend/models/User.js
+
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
@@ -8,6 +10,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
+      lowercase: true, // 🔥 ensures consistent case
     },
     password: {
       type: String,
@@ -42,7 +45,7 @@ userSchema.methods.comparePassword = function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-// ✅ Prevent OverwriteModelError in dev
+// ✅ Prevent OverwriteModelError in dev environments
 const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 export default User;

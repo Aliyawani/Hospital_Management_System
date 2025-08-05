@@ -20,6 +20,6 @@ const diseaseSchema = new mongoose.Schema(
   }
 );
 
-// Avoid model overwrite in dev with hot reload
+// Avoid model overwrite in dev with hot reload (good for dev tools like nodemon)
 const Disease = mongoose.models.Disease || mongoose.model('Disease', diseaseSchema);
 export default Disease;

@@ -16,26 +16,47 @@ import DoctorPatients from './pages/DoctorPatients';
 import DiagnosisHistory from './pages/DiagnosisHistory';
 import DoctorSchedule from './pages/DoctorSchedule';
 
-// Services
-import { auth } from './services/api';
-
 function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === 'true');
 
+  // ✅ Validate token from localStorage with backend
   useEffect(() => {
-    const checkAuth = async () => {
+    const storedToken = localStorage.getItem('token');
+    const storedRole = localStorage.getItem('role');
+
+    const validateToken = async () => {
+      if (!storedToken || !storedRole || !['admin', 'doctor', 'nurse'].includes(storedRole)) {
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+
       try {
-        const userData = await auth.getUser();
-        setUser(userData);
-      } catch (error) {
-        console.log('Not authenticated');
+        const res = await fetch('/api/auth/validate', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${storedToken}` },
+        });
+
+        if (res.ok) {
+          setUser({ token: storedToken, role: storedRole });
+        } else {
+          localStorage.removeItem('token');
+          localStorage.removeItem('role');
+          setUser(null);
+        }
+      } catch (err) {
+        console.error("❌ Token validation failed:", err);
+        localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        setUser(null);
       } finally {
         setLoading(false);
       }
     };
-    checkAuth();
+
+    validateToken();
   }, []);
 
   useEffect(() => {
