@@ -51,6 +51,29 @@ const treatmentSchema = new mongoose.Schema(
   }
 );
 
+const vitalSchema = new mongoose.Schema(
+  {
+    temperature: { type: Number, required: true },
+    pulse: { type: Number, required: true },
+    bloodPressure: { type: String, required: true }, // e.g., "120/80"
+    respiratoryRate: { type: Number, required: true },
+    oxygenSaturation: { type: Number, required: true },
+    recordedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    recordedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User', // Nurse who recorded
+      required: true,
+    },
+  },
+  {
+    _id: true,
+    timestamps: false,
+  }
+);
+
 const patientSchema = new mongoose.Schema(
   {
     name: {
@@ -66,7 +89,6 @@ const patientSchema = new mongoose.Schema(
       type: String,
       required: true,
       enum: ['male', 'female', 'other'],
-      trim: true,
     },
     diagnoses: [diagnosisSchema],
     room: {
@@ -83,7 +105,8 @@ const patientSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
     },
-    treatment: treatmentSchema, // ✅ new treatment section
+    treatment: treatmentSchema,
+    vitals: [vitalSchema], // ✅ New vitals field for nurse
   },
   {
     timestamps: true,

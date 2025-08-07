@@ -10,7 +10,7 @@ const userSchema = new mongoose.Schema(
       required: true,
       unique: true,
       trim: true,
-      lowercase: true, // 🔥 ensures consistent case
+      lowercase: true, 
     },
     password: {
       type: String,
@@ -27,10 +27,9 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-// 🔐 Hash password before saving
+// Hash password before saving
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
-
   try {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
@@ -40,7 +39,7 @@ userSchema.pre('save', async function (next) {
   }
 });
 
-// 🔑 Compare raw password with hashed
+//  Compare raw password with hashed
 userSchema.methods.comparePassword = function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };

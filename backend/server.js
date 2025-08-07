@@ -1,45 +1,57 @@
-// backend/server.js (or index.js)
+// backend/server.js
 
 import express from 'express';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import cors from 'cors';
 
-// Routes
+// Load environment variables
+dotenv.config();
+
+// Import Routes
 import authRoutes from './routes/auth.js';
 import doctorRoutes from './routes/doctor.js';
 import patientRoutes from './routes/patients.js';
 import diseaseRoutes from './routes/diseases.js';
 import diagnosisRoutes from './routes/diagnosis.js';
+import nurseRoutes from './routes/nurse.js'; // ✅ Nurse routes
 
-dotenv.config();
+// Initialize Express
 const app = express();
 
-app.use(cors());
-app.use(express.json());
-
-const PORT = process.env.PORT || 5002;
+// Middleware
+app.use(cors({
+  origin: 'http://localhost:3000', // Update if frontend URL changes
+  credentials: true,
+}));
+app.use(express.json()); // Parse incoming JSON requests
 
 // MongoDB Connection
 mongoose.connect(process.env.MONGO_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
 })
-  .then(() => console.log('✅ MongoDB connected'))
-  .catch((err) => console.error('❌ MongoDB connection error:', err));
+.then(() => console.log('✅ MongoDB connected successfully'))
+.catch((error) => {
+  console.error('❌ MongoDB connection failed:', error.message);
+  process.exit(1); // Exit process if DB connection fails
+});
 
-// API Routes
+// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/doctor', doctorRoutes);
 app.use('/api/patients', patientRoutes);
 app.use('/api/diseases', diseaseRoutes);
 app.use('/api/diagnosis', diagnosisRoutes);
+app.use('/api/nurse', nurseRoutes); // ✅ Nurse routes
 
-// Root route for sanity check
+// Root route
 app.get('/', (req, res) => {
   res.send('🌐 API is running...');
 });
 
+// Start Server
+const PORT = process.env.PORT || 5002;
 app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
+  console.log(`🚀 Server is live at: http://localhost:${PORT}`);
 });

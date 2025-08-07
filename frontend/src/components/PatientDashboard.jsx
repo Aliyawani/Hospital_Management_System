@@ -3,7 +3,6 @@ import DataTable from "react-data-table-component";
 import { patients } from "../services/api";
 import { Search, Users } from "lucide-react";
 
-// ✅ Custom DataTable styles
 const customStyles = {
   rows: { style: { minHeight: "60px" } },
   headCells: {
@@ -92,8 +91,6 @@ const PatientDashboard = () => {
     },
     {
       name: "Status",
-      selector: (row) => row.status || "N/A",
-      sortable: true,
       cell: (row) => (
         <span
           className={`badge rounded-pill px-3 py-2 fw-semibold ${
@@ -110,12 +107,8 @@ const PatientDashboard = () => {
     },
     {
       name: "Treatment",
-      cell: (row) => {
-        if (!row.treatment || !row.treatment.notes) {
-          return <span className="text-muted">No Treatment</span>;
-        }
-
-        return (
+      cell: (row) =>
+        row.treatment && row.treatment.notes ? (
           <div>
             <div className="fw-semibold">{row.treatment.notes}</div>
             <small className="text-muted">
@@ -130,8 +123,9 @@ const PatientDashboard = () => {
               ))}
             </ul>
           </div>
-        );
-      },
+        ) : (
+          <span className="text-muted">No Treatment</span>
+        ),
     },
   ];
 

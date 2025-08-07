@@ -82,9 +82,12 @@ export const patients = {
   delete: async (id) => (await api.delete(`/patients/${id}`)).data,
   snoozeWarning: async (id) => (await api.put(`/patients/${id}/snooze`)).data,
 
-  // ✅ New API: Assign Treatment and Medicines
-  submitTreatment: async (id, data) =>
+  assignTreatment: async (id, data) =>
     (await api.put(`/patients/${id}/treatment`, data)).data,
+
+  // ✅ NEW: Record vitals for a patient (for nurse use)
+  recordVitals: async (id, vitalsData) =>
+    (await api.put(`/patients/${id}/vitals`, vitalsData)).data,
 };
 
 //

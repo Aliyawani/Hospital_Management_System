@@ -10,15 +10,11 @@ const connectDB = async () => {
   }
 
   try {
-    const conn = await mongoose.connect(mongoURI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-
+    const conn = await mongoose.connect(mongoURI); // ✅ No need for options in Mongoose 6+
     console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error('❌ MongoDB connection failed:', error);
-    process.exit(1); // Exit process with failure
+    process.exit(1);
   }
 };
 
